@@ -11,18 +11,16 @@
 #         [--template-db myapp_dev] \
 #         [--base-branch develop] \
 #         [--bootstrap .wti/bootstrap.sh] \
-#         [--harness claude-code]   # also drop Claude Code hook adapters
+#         [--harness claude-code|pi] # also drop harness adapters
 #         [--bin-dir "$HOME/.local/bin"]
 #         [--target /path/to/repo]  # default: pwd
 #
 # Drops a single executable `wti` into BIN_DIR (default ~/.local/bin/wti)
 # and writes <target>/.wti.conf. With no flags, all required config is
 # derived from the target directory's name, so adding wti to a second
-# project is just `install.sh --harness claude-code`. With
-# `--harness claude-code`, also copies the two hook adapter scripts into
-# <target>/.claude/hooks/ so Claude Code can call wti via WorktreeCreate /
-# WorktreeRemove. Re-running upgrades the binary in place; the conf and
-# adapter scripts are preserved if already present.
+# project is just `install.sh --harness claude-code` or `install.sh --harness pi`.
+# Re-running upgrades the binary in place; the conf and adapter files are
+# preserved if already present.
 
 set -euo pipefail
 
@@ -109,8 +107,8 @@ if [[ -z "$DB_PREFIX" ]]; then
 fi
 
 case "$HARNESS" in
-    none|claude-code) ;;
-    *) err "unknown --harness: $HARNESS (supported: none, claude-code)" ;;
+    none|claude-code|pi) ;;
+    *) err "unknown --harness: $HARNESS (supported: none, claude-code, pi)" ;;
 esac
 
 for cmd in curl tar python3; do
@@ -149,6 +147,18 @@ if [[ "$HARNESS" == "claude-code" ]]; then
             echo "  installed $HOOKS_DIR/$f"
         fi
     done
+fi
+
+if [[ "$HARNESS" == "pi" ]]; then
+    PI_EXT_DIR="$TARGET/.pi/extensions"
+    mkdir -p "$PI_EXT_DIR"
+    FILE="worktree-isolation.ts"
+    if [[ -e "$PI_EXT_DIR/$FILE" ]]; then
+        echo "  keeping existing $PI_EXT_DIR/$FILE"
+    else
+        install -m 0644 "$SRC/adapters/pi-agent/$FILE" "$PI_EXT_DIR/$FILE"
+        echo "  installed $PI_EXT_DIR/$FILE"
+    fi
 fi
 
 CONF="$TARGET/.wti.conf"
@@ -192,6 +202,20 @@ next steps for Claude Code:
       "WorktreeRemove": [{"hooks": [{"type": "command",
          "command": ".claude/hooks/worktree-remove.sh"}]}]
     }
+EOF
+fi
+
+if [[ "$HARNESS" == "pi" ]]; then
+    cat <<EOF
+✓ installed Pi adapter extension in $TARGET/.pi/extensions/worktree-isolation.ts
+
+next steps for pi:
+  launch pi from this repo root and use:
+    /wti-create <branch>
+    /wti-remove [--path <worktree-path>] <branch>
+
+  if you disable auto-discovery, add "$TARGET/.pi/extensions/worktree-isolation.ts"
+  to your pi settings.json "extensions" array.
 EOF
 fi
 
