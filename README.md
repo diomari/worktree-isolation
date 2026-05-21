@@ -38,6 +38,9 @@ curl -sSL https://raw.githubusercontent.com/rzykie/worktree-isolation/v0.4.0/ins
       --harness claude-code
 ```
 
+Swap `--harness claude-code` for `--harness pi` if you want the Pi
+extension instead.
+
 This drops `wti` into `~/.local/bin/wti` (override with `--bin-dir`) and
 writes a `.wti.conf` in your repo. Re-running upgrades the binary in
 place; your `.wti.conf` is preserved.
@@ -206,10 +209,20 @@ Then wire them into `.claude/settings.json`:
 }
 ```
 
+### Pi
+
+Pass `--harness pi` to the installer to drop a Pi extension into
+`.pi/extensions/worktree-isolation.ts`. Pi auto-discovers it from the
+repo root and registers:
+
+- `/wti-create <branch>`
+- `/wti-remove [--path <worktree-path>] <branch>`
+- `wti_create` / `wti_remove` tools for the model
+
 ### Other tools
 
-The adapters are six lines each — see `adapters/claude-code/*.sh` for a
-template. Read whatever your harness pipes in, call `wti create <branch>`
+See `adapters/claude-code/*.sh` and `adapters/pi-agent/worktree-isolation.ts`
+for templates. Read whatever your harness pipes in, call `wti create <branch>`
 or `wti remove <branch>`, surface the result however your harness expects
 (stdout contract, exit code, etc.).
 
